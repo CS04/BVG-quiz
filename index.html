@@ -80,10 +80,11 @@
     .challenge-head h2 { margin: 0; font-size: 15px; }
     .count { color: var(--muted); font-size: 12px; white-space: nowrap; }
     .instructions { margin: 0; padding: 10px 20px; border-bottom: 1px solid var(--line); background: #fafbf9; color: var(--muted); font-size: 12px; }
-    .station-list { display: grid; gap: 5px; padding: 14px; }
+    .station-list { display: grid; row-gap: 0; padding: 14px; }
     .station {
+      position: relative;
       display: grid;
-      grid-template-columns: 25px 25px minmax(0, 1fr) repeat(4, 28px);
+      grid-template-columns: 25px 25px minmax(0, 1fr) repeat(6, 28px);
       align-items: center;
       min-height: 49px;
       gap: 4px;
@@ -94,14 +95,35 @@
       transition: border-color .15s, background-color .15s, transform .15s;
     }
     .station.is-dragging { opacity: .42; }
-    .station.is-over { border-color: var(--red); transform: translateY(2px); }
-    .station.is-grouped { border-color: #8ba39a; background: #f7faf8; }
+    .station.is-over-before::before, .station.is-over-after::after {
+      position: absolute;
+      right: 5px;
+      left: 5px;
+      height: 3px;
+      border-radius: 2px;
+      background: var(--red);
+      content: "";
+    }
+    .station.is-over-before::before { top: -5px; }
+    .station.is-over-after::after { bottom: -5px; }
+    .station.is-grouped {
+      border-right: 2px solid #64716e;
+      border-left: 2px solid #64716e;
+      border-radius: 0;
+      background: #fff;
+    }
+    .station:not(.is-grouped), .station.is-group-end { margin-bottom: 5px; }
+    .station.is-group-start { border-top: 2px solid #64716e; border-top-left-radius: 6px; border-top-right-radius: 6px; }
+    .station.is-group-end { border-bottom: 2px solid #64716e; border-bottom-left-radius: 6px; border-bottom-right-radius: 6px; }
+    .station.is-grouped:not(.is-group-start) { border-top-color: transparent; }
+    .station.is-grouped:not(.is-group-end) { border-bottom-color: transparent; }
     .drag-handle { width: 25px; height: 32px; padding: 0; border: 0; border-radius: 3px; background: transparent; color: #64716e; font-size: 19px; line-height: 1; cursor: grab; touch-action: none; }
     .drag-handle:active { cursor: grabbing; }
     .station-number { display: grid; width: 25px; height: 25px; place-items: center; border-radius: 50%; background: #edf1ee; color: #596561; font-size: 11px; font-weight: 800; }
     .station-name { min-width: 0; font-size: 13px; font-weight: 650; }
     .move-button, .group-button { width: 28px; height: 30px; padding: 0; border: 0; border-radius: 3px; background: transparent; color: #56635e; font-size: 15px; }
     .group-button { font-size: 12px; }
+    .move-button[data-jump] { font-size: 14px; }
     .move-button:hover:not(:disabled) { background: #eef1ed; color: var(--ink); }
     .group-button:hover:not(:disabled) { background: #eef1ed; color: var(--ink); }
     .move-button:disabled, .group-button:disabled { cursor: default; opacity: .28; }
@@ -136,6 +158,19 @@
       .field { margin-bottom: 13px; }
       .line-indicator { padding-top: 12px; }
       .source { max-width: 130px; text-align: right; }
+    }
+    @media (max-width: 520px) {
+      .station { grid-template-columns: 25px 25px repeat(4, minmax(0, 1fr)); }
+      .drag-handle { grid-column: 1; grid-row: 1; }
+      .station-number { grid-column: 2; grid-row: 1; }
+      .station-name { grid-column: 3 / 7; grid-row: 1; }
+      .station .move-button, .station .group-button { width: 100%; }
+      .station .move-button[data-move="-1"] { grid-column: 1; grid-row: 2; }
+      .station .move-button[data-move="1"] { grid-column: 2; grid-row: 2; }
+      .station .move-button[data-jump="-1"] { grid-column: 3; grid-row: 2; }
+      .station .move-button[data-jump="1"] { grid-column: 4; grid-row: 2; }
+      .station .group-button[data-group="-1"] { grid-column: 5; grid-row: 2; }
+      .station .group-button[data-group="1"] { grid-column: 6; grid-row: 2; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
@@ -195,11 +230,11 @@
           <h2 id="challenge-heading">Haltestellen sortieren</h2>
           <span class="count" id="station-count">Wird geladen</span>
         </div>
-        <p class="instructions" id="list-instructions">Warte kurz, die Straßenbahnlinien werden geladen.</p>
+        <p class="instructions" id="list-instructions">Warte kurz, die Projektlinien werden geladen.</p>
         <div class="loading" id="loading-state" role="status">
           <div class="spinner" aria-hidden="true"></div>
-          <strong>Berliner Tramnetz wird geladen</strong>
-          Die Linien werden von VBB transport.rest abgefragt.
+          <strong>Projektlinien werden geladen</strong>
+          Die gespeicherten Strecken werden vorbereitet.
         </div>
         <ol class="station-list" id="station-list" aria-label="Gemischte Haltestellen" hidden></ol>
         <div class="result" id="result" role="status" aria-live="polite"></div>
@@ -339,12 +374,12 @@
       }
 
       function updateSourceOptions() {
-        const selectedSource = sourceSelect.value || "current";
-        sourceSelect.innerHTML = `<option value="current">Aktuelle Abfrage</option>${projectLines.map((line, index) =>
+        const selectedSource = sourceSelect.value;
+        sourceSelect.innerHTML = `${projectLines.map((line, index) =>
           `<option value="saved:${index}">${escapeHtml(line.name)} (Projekt)</option>`
-        ).join("")}`;
+        ).join("")}<option value="current">Aktuelle Abfrage</option>`;
         sourceSelect.value = selectedSource;
-        if (!sourceSelect.value) sourceSelect.value = "current";
+        if (!sourceSelect.value) sourceSelect.value = projectLines.length ? "saved:0" : "current";
       }
 
       function selectProjectLine(index) {
@@ -494,7 +529,7 @@
           document.querySelector("#route-title").textContent = `${route.from} → ${route.to}`;
           document.querySelector("#route-subtitle").textContent = `${stations.length} Haltestellen · ${Array.isArray(route.stations) ? "Projektlinie" : `Variante ${Number(routeSelect.value) + 1} von ${routes.length}`}`;
           document.querySelector("#station-count").textContent = `${stations.length} Haltestellen`;
-          document.querySelector("#list-instructions").textContent = "Halte das Griffsymbol gedrückt und ziehe eine Haltestelle. Pfeile verschieben sie; die Gruppensymbole verbinden oder trennen Haltestellen.";
+          document.querySelector("#list-instructions").textContent = "Ziehe am Griffsymbol; gruppierte Haltestellen bewegen sich gemeinsam. ↑/↓ verschieben schrittweise, ⇑/⇓ bis an die nächste Gruppe. ⊕ verbindet, ⊖ trennt.";
           saveLineButton.hidden = sourceSelect.value !== "current";
         } catch (error) {
           if (requestId === routeRequestId) showLoadError(error);
@@ -506,16 +541,51 @@
           const state = checked ? (station.id === answerOrder[index]?.id ? "is-correct" : "is-wrong") : "";
           const previousGrouped = index > 0 && station.groupId !== null && station.groupId === stationOrder[index - 1].groupId;
           const nextGrouped = index < stationOrder.length - 1 && station.groupId !== null && station.groupId === stationOrder[index + 1].groupId;
-          return `<li class="station ${state}${station.groupId !== null ? " is-grouped" : ""}" data-index="${index}">
+          const groupClasses = station.groupId === null ? "" : ` is-grouped${previousGrouped ? "" : " is-group-start"}${nextGrouped ? "" : " is-group-end"}`;
+          return `<li class="station ${state}${groupClasses}" data-index="${index}">
             <button class="drag-handle" type="button" aria-label="${escapeHtml(station.name)} gedrückt halten und ziehen" title="Gedrückt halten und ziehen">⠿</button>
             <span class="station-number" aria-hidden="true">${index + 1}</span>
             <span class="station-name">${escapeHtml(station.name)}</span>
             <button class="move-button" type="button" data-move="-1" aria-label="${escapeHtml(station.name)} nach oben verschieben" title="Nach oben" ${index === 0 ? "disabled" : ""}>↑</button>
             <button class="move-button" type="button" data-move="1" aria-label="${escapeHtml(station.name)} nach unten verschieben" title="Nach unten" ${index === stationOrder.length - 1 ? "disabled" : ""}>↓</button>
+            <button class="move-button" type="button" data-jump="-1" aria-label="${escapeHtml(station.name)} bis an die nächste Gruppe nach oben verschieben" title="Bis an die nächste Gruppe nach oben" ${!hasGroupInDirection(index, -1) ? "disabled" : ""}>⇑</button>
+            <button class="move-button" type="button" data-jump="1" aria-label="${escapeHtml(station.name)} bis an die nächste Gruppe nach unten verschieben" title="Bis an die nächste Gruppe nach unten" ${!hasGroupInDirection(index, 1) ? "disabled" : ""}>⇓</button>
             <button class="group-button" type="button" data-group="-1" aria-label="${previousGrouped ? "Mit der Haltestelle darüber entgruppieren" : "Mit der Haltestelle darüber gruppieren"}" title="${previousGrouped ? "Oben entgruppieren" : "Mit oben gruppieren"}" ${index === 0 ? "disabled" : ""}>${previousGrouped ? "⊖↑" : "⊕↑"}</button>
             <button class="group-button" type="button" data-group="1" aria-label="${nextGrouped ? "Mit der Haltestelle darunter entgruppieren" : "Mit der Haltestelle darunter gruppieren"}" title="${nextGrouped ? "Unten entgruppieren" : "Mit unten gruppieren"}" ${index === stationOrder.length - 1 ? "disabled" : ""}>${nextGrouped ? "⊖↓" : "⊕↓"}</button>
           </li>`;
         }).join("");
+      }
+
+      function hasGroupInDirection(index, offset) {
+        const [start, end] = groupBounds(index);
+        for (let cursor = offset < 0 ? start - 1 : end + 1; cursor >= 0 && cursor < stationOrder.length; cursor += offset) {
+          if (stationOrder[cursor].groupId !== null && stationOrder[cursor].groupId !== stationOrder[index].groupId) return true;
+        }
+        return offset < 0 ? start > 0 : end < stationOrder.length - 1;
+      }
+
+      function moveToNextGroup(index, offset) {
+        const sourceGroupId = stationOrder[index].groupId;
+        const stationId = stationOrder[index].id;
+        const [sourceStart, sourceEnd] = groupBounds(index);
+        let targetIndex = offset < 0 ? sourceStart - 1 : sourceEnd + 1;
+        while (targetIndex >= 0 && targetIndex < stationOrder.length) {
+          if (stationOrder[targetIndex].groupId !== null && stationOrder[targetIndex].groupId !== sourceGroupId) break;
+          targetIndex += offset;
+        }
+        let moved;
+        if (targetIndex < 0 || targetIndex >= stationOrder.length) {
+          moved = moveBlockToIndex(index, offset < 0 ? 0 : stationOrder.length);
+        } else {
+          const [targetStart, targetEnd] = groupBounds(targetIndex);
+          moved = offset < 0
+            ? moveBlock(index, targetEnd, true)
+            : moveBlock(index, targetStart, false);
+        }
+        if (moved) {
+          const movedIndex = stationOrder.findIndex(station => station.id === stationId);
+          list.querySelector(`[data-index="${movedIndex}"] .move-button[data-jump="${offset}"]`)?.focus();
+        }
       }
 
       function moveStation(index, offset) {
@@ -529,12 +599,16 @@
       }
 
       function handleListClick(event) {
-        const button = event.target.closest("button[data-move], button[data-group]");
+        const button = event.target.closest("button[data-move], button[data-jump], button[data-group]");
         if (!button) return;
         const row = button.closest("[data-index]");
         const index = Number(row.dataset.index);
         if (button.hasAttribute("data-move")) {
           moveStation(index, Number(button.dataset.move));
+          return;
+        }
+        if (button.hasAttribute("data-jump")) {
+          moveToNextGroup(index, Number(button.dataset.jump));
           return;
         }
         toggleGroup(index, Number(button.dataset.group));
@@ -612,8 +686,7 @@
           row,
           pointerId: event.pointerId,
           sourceIndex: Number(row.dataset.index),
-          targetIndex: Number(row.dataset.index),
-          afterTarget: false,
+          insertionIndex: Number(row.dataset.index),
           startY: event.clientY,
           armed: false,
           timer: null
@@ -636,11 +709,27 @@
         }
         event.preventDefault();
         const target = document.elementFromPoint(event.clientX, event.clientY)?.closest(".station");
-        list.querySelectorAll(".is-over").forEach(element => element.classList.remove("is-over"));
+        list.querySelectorAll(".is-over-before, .is-over-after").forEach(element => element.classList.remove("is-over-before", "is-over-after"));
         if (!target) return;
-        pointerDrag.targetIndex = Number(target.dataset.index);
-        pointerDrag.afterTarget = event.clientY > target.getBoundingClientRect().top + target.getBoundingClientRect().height / 2;
-        if (pointerDrag.targetIndex !== pointerDrag.sourceIndex) target.classList.add("is-over");
+        const targetIndex = Number(target.dataset.index);
+        const afterTarget = event.clientY > target.getBoundingClientRect().top + target.getBoundingClientRect().height / 2;
+        const targetGroupId = stationOrder[targetIndex].groupId;
+        let insertionIndex = targetIndex + Number(afterTarget);
+        if (targetGroupId !== null) {
+          const [targetStart, targetEnd] = groupBounds(targetIndex);
+          insertionIndex = afterTarget ? targetEnd + 1 : targetStart;
+        }
+        pointerDrag.insertionIndex = insertionIndex;
+        const beforeRow = insertionIndex === stationOrder.length
+          ? null
+          : list.querySelector(`[data-index="${insertionIndex}"]`);
+        const afterRow = insertionIndex > 0
+          ? list.querySelector(`[data-index="${insertionIndex - 1}"]`)
+          : null;
+        const [sourceStart, sourceEnd] = groupBounds(pointerDrag.sourceIndex);
+        const outsideSource = insertionIndex < sourceStart || insertionIndex > sourceEnd + 1;
+        if (outsideSource && beforeRow) beforeRow.classList.add("is-over-before");
+        else if (outsideSource && afterRow) afterRow.classList.add("is-over-after");
       }
 
       function handlePointerUp(event) {
@@ -648,15 +737,25 @@
         const drag = pointerDrag;
         clearTimeout(drag.timer);
         pointerDrag = null;
-        if (drag.armed && drag.targetIndex !== drag.sourceIndex) {
-          moveBlock(drag.sourceIndex, drag.targetIndex, drag.afterTarget);
+        if (drag.armed && drag.insertionIndex !== drag.sourceIndex) {
+          if (!moveBlockToIndex(drag.sourceIndex, drag.insertionIndex)) clearDragState();
         } else {
           clearDragState();
         }
       }
 
+      function moveBlockToIndex(sourceIndex, insertionIndex) {
+        const [sourceStart, sourceEnd] = groupBounds(sourceIndex);
+        if (insertionIndex >= sourceStart && insertionIndex <= sourceEnd + 1) return false;
+        const block = stationOrder.splice(sourceStart, sourceEnd - sourceStart + 1);
+        const adjustedIndex = insertionIndex > sourceEnd ? insertionIndex - block.length : insertionIndex;
+        stationOrder.splice(adjustedIndex, 0, ...block);
+        finishReorder();
+        return true;
+      }
+
       function clearDragState() {
-        list.querySelectorAll(".is-dragging, .is-over").forEach(element => element.classList.remove("is-dragging", "is-over"));
+        list.querySelectorAll(".is-dragging, .is-over-before, .is-over-after").forEach(element => element.classList.remove("is-dragging", "is-over-before", "is-over-after"));
       }
 
       function saveCompletedRoute() {
@@ -796,7 +895,13 @@
           result.textContent = `Projektlinien konnten nicht geladen werden: ${error.message}`;
           result.className = "result error";
         }
-        await loadLineNames();
+        if (projectLines.length) {
+          sourceSelect.value = "saved:0";
+          selectProjectLine(0);
+        } else {
+          sourceSelect.value = "current";
+          await loadLineNames();
+        }
       }
 
       initialize();
