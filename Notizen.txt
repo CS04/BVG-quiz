@@ -1,8 +1,6 @@
 python -m http.server 8000
 
 
-Kannst du folgende Verbesserungen versuchen?
-Bitte berücksichtige das obere und untere Ende der Liste immer wie eine Gruppe, sodass die neuen Pfeile immer schon aktiv sind.
 
 
 

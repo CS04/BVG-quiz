@@ -240,7 +240,7 @@
         <div class="result" id="result" role="status" aria-live="polite"></div>
       </section>
     </div>
-    <p class="footer-note">Aktuelle Strecken stammen von <a href="https://v6.vbb.transport.rest/" target="_blank" rel="noreferrer">v6.vbb.transport.rest</a>. Projektlinien werden menschenlesbar in <a href="./tramlinien.json">tramlinien.json</a> verwaltet. Der Speichern-Button öffnet, falls unterstützt, einen Dateidialog; andernfalls wird die aktualisierte JSON-Datei heruntergeladen.</p>
+    <p class="footer-note">Aktuelle Strecken stammen von <a href="https://v6.vbb.transport.rest/" target="_blank" rel="noreferrer">v6.vbb.transport.rest</a>. Projektlinien werden menschenlesbar in <a href="./projectlines.json">projectlines.json</a> verwaltet. Der Speichern-Button öffnet, falls unterstützt, einen Dateidialog; andernfalls wird die aktualisierte JSON-Datei heruntergeladen.</p>
   </main>
 
   <script>
@@ -248,7 +248,7 @@
       const API_BASE = "https://v6.vbb.transport.rest";
       const OPERATOR_ID = "796";
       const COMPLETED_ROUTES_KEY = "tramquiz.completedRoutes";
-      const PROJECT_LINES_URL = "./tramlinien.json";
+      const PROJECT_LINES_URL = "./projectlines.json";
       const sourceSelect = document.querySelector("#source-select");
       const transportSelect = document.querySelector("#transport-select");
       const lineSelect = document.querySelector("#line-select");
@@ -352,10 +352,10 @@
 
       async function loadProjectLines() {
         const data = await fetchJson(PROJECT_LINES_URL);
-        if (!Array.isArray(data?.lines)) throw new Error("tramlinien.json muss ein Objekt mit einer lines-Liste enthalten.");
+        if (!Array.isArray(data?.lines)) throw new Error("projectlines.json muss ein Objekt mit einer lines-Liste enthalten.");
         projectLines = data.lines.map((line, index) => {
           if (!line || typeof line.name !== "string" || !Array.isArray(line.routes)) {
-            throw new Error(`Linie ${index + 1} in tramlinien.json muss name und routes enthalten.`);
+            throw new Error(`Linie ${index + 1} in projectlines.json muss name und routes enthalten.`);
           }
           const validRoutes = line.routes.filter(route =>
             route &&
@@ -366,7 +366,7 @@
             route.stations.every(station => typeof station === "string")
           );
           if (validRoutes.length !== line.routes.length) {
-            throw new Error(`Eine Strecke der Linie ${line.name} in tramlinien.json ist ungültig.`);
+            throw new Error(`Eine Strecke der Linie ${line.name} in projectlines.json ist ungültig.`);
           }
           return { name: line.name, routes: validRoutes };
         });
@@ -419,7 +419,7 @@
       async function loadLineNames() {
         const requestId = ++lineRequestId;
         ++routeRequestId;
-        resetRouteView("Berliner Tramlinien werden geladen");
+        resetRouteView("Berliner Linien werden geladen");
         lineSelect.disabled = true;
         routeSelect.disabled = true;
         routeSelect.innerHTML = '<option value="">Bitte zuerst eine Linie wählen</option>';
@@ -805,7 +805,7 @@
         const content = `${JSON.stringify({ lines: projectLines }, null, 2)}\n`;
         if (typeof window.showSaveFilePicker === "function") {
           const fileHandle = await window.showSaveFilePicker({
-            suggestedName: "tramlinien.json",
+            suggestedName: "projectlines.json",
             types: [{ description: "JSON-Datei", accept: { "application/json": [".json"] } }]
           });
           const writable = await fileHandle.createWritable();
@@ -816,14 +816,14 @@
           const url = URL.createObjectURL(file);
           const download = document.createElement("a");
           download.href = url;
-          download.download = "tramlinien.json";
+          download.download = "projectlines.json";
           document.body.append(download);
           download.click();
           download.remove();
           setTimeout(() => URL.revokeObjectURL(url), 1000);
         }
         updateSourceOptions();
-        result.textContent = "Die Strecke wurde in die Projektlinien übernommen. Falls die JSON-Datei heruntergeladen wurde, ersetze damit tramlinien.json im Projekt.";
+        result.textContent = "Die Strecke wurde in die Projektlinien übernommen. Falls die JSON-Datei heruntergeladen wurde, ersetze damit projectlines.json im Projekt.";
         result.className = "result success";
       }
 
