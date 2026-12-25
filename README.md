@@ -53,7 +53,20 @@ Bitte entnimm die Straßenbahnlinien und -stationen von folgendem Dokument: http
 
 Die Webseite fragt Berliner Straßenbahnlinien und Linienvarianten live über
 [v6.vbb.transport.rest](https://v6.vbb.transport.rest/) ab. Für Berlin werden
-die Linien des Betreibers `796` mit dem Produkt `tram` ausgewählt. Die
-zugehörigen Stationsnamen einer gewählten Variante werden über `/stops/:id`
-geladen. Ein API-Datenstand mit Linien, Varianten, Haltestellen-IDs und
-Abfrageparametern ist in [tramlinien.json](./tramlinien.json) gespeichert.
+die Linien des Betreibers `796` mit dem Produkt `tram` ausgewählt. Varianten
+und Haltestellen werden erst nach Auswahl einer Linie abgefragt.
+
+Unter „Datenquelle“ kann zwischen „Aktuelle Abfrage“ und den in
+[tramlinien.json](./tramlinien.json) gespeicherten Projektlinien gewählt
+werden. Gespeicherte Strecken enthalten nur Linienname, Start- und
+Endhaltestelle sowie Stationsnamen. Um eine aktuelle Strecke hinzuzufügen,
+verwende „Linie im Projekt speichern“. Browser mit File System Access API
+öffnen einen Dateidialog zum Speichern der JSON-Datei. In anderen Browsern wird
+die aktualisierte Datei heruntergeladen; ersetze damit anschließend
+`tramlinien.json` im Projekt. Eine statische Webseite kann Projektdateien nicht
+ohne eine solche ausdrückliche Dateiauswahl überschreiben.
+
+Wenn VBB für eine Linienvariante eine Stations-ID liefert, die der
+Stations-Endpunkt nicht mehr kennt, zeigt das Quiz die betroffene ID und den
+Ursprung des Fehlers an. Das ist ein inkonsistenter VBB-Datensatz und kein
+ungültiges URL-Format.

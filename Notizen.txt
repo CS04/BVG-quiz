@@ -1,0 +1,12 @@
+python -m http.server 8000
+
+
+
+Warum erhalte ich "VBB-Datenserver antwortet mit 404"? Kannst du das korrigieren?
+
+Bitte um folgende Änderungen:
+<p class="section-label">Strecke wählen</p> soll eine Dropdownliste aus hier im Projekt gespeicherten Linien mit enthalten. Ein Auswahlpunkt dort ist "aktuelle Abfrage", welcher dann die übrigen Abfragen macht wie bisher.
+
+Eine angezeigte Linie soll den Button "speichern" erhalten, um hier zu im Projekt gespeicherten Linien hinzugefügt zu werden (Klartext json hier im Projekt)
+
+
