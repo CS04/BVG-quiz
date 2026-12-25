@@ -1,3 +1,51 @@
 {
-  "lines": []
+  "lines": [
+    {
+      "name": "63",
+      "routes": [
+        {
+          "from": "Betriebshof Köpenick",
+          "to": "Krankenhaus Köpenick/Südseite",
+          "stations": [
+            "Betriebshof Köpenick",
+            "Pablo-Neruda-Str.",
+            "Krankenhaus Köpenick/Südseite"
+          ]
+        },
+        {
+          "from": "Rahnsdorfer Str.",
+          "to": "Landschaftspark Johannisthal",
+          "stations": [
+            "Rahnsdorfer Str.",
+            "Ledebourstr.",
+            "Eichenhofweg",
+            "Bruchsaler Str.",
+            "Bütower Str.",
+            "Erich-Baron-Weg",
+            "Roseggerstr.",
+            "Hultschiner Damm/Seestr.",
+            "Mahlsdorf-Süd",
+            "Unter den Birken",
+            "Wongrowitzer Steig",
+            "Mittelheide",
+            "S Köpenick",
+            "Bahnhofstr./Seelenbinderstr.",
+            "Bahnhofstr./Lindenstr.",
+            "Rathaus Köpenick",
+            "Köllnischer Platz",
+            "S Spindlersfeld",
+            "Ottomar-Geschke-Str.",
+            "Wassermannstr.",
+            "Marktplatz Adlershof",
+            "S Adlershof",
+            "Walther-Nernst-Str.",
+            "Magnusstr.",
+            "Karl-Ziegler-Str.",
+            "Landschaftspark Johannisthal"
+          ]
+        }
+      ]
+    }
+  ]
 }
+
