@@ -62,6 +62,8 @@
     .field select { width: 100%; height: 44px; padding: 0 36px 0 12px; border: 1px solid #cbd4cf; border-radius: 4px; background: #fff; color: var(--ink); }
     [hidden] { display: none !important; }
     .field select:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid #f3c845; outline-offset: 2px; }
+    .request-status { margin: -10px 0 15px; color: var(--muted); font-size: 11px; line-height: 1.4; }
+    .request-status.is-waiting { color: #8a3d18; }
     .line-indicator { display: flex; align-items: center; gap: 10px; padding: 13px 0 17px; border-top: 1px solid var(--line); }
     .line-disc { width: 40px; height: 40px; flex: 0 0 auto; display: grid; place-items: center; border: 3px solid var(--yellow); border-radius: 50%; background: var(--red); color: #fff; font-size: 12px; font-weight: 850; }
     .route-meta { min-width: 0; }
@@ -121,6 +123,9 @@
     .drag-handle:active { cursor: grabbing; }
     .station-number { display: grid; width: 25px; height: 25px; place-items: center; border-radius: 50%; background: #edf1ee; color: #596561; font-size: 11px; font-weight: 800; }
     .station-name { min-width: 0; font-size: 13px; font-weight: 650; }
+    .station.is-unavailable { border-color: #c05621; background: #fff5ed; }
+    .station.is-unavailable .station-name { color: #8a3d18; }
+    .station-warning { display: block; margin-top: 2px; color: #a92321; font-size: 11px; font-weight: 750; }
     .move-button, .group-button { width: 28px; height: 30px; padding: 0; border: 0; border-radius: 3px; background: transparent; color: #56635e; font-size: 15px; }
     .group-button { font-size: 12px; }
     .move-button[data-jump] { font-size: 14px; }
@@ -148,6 +153,20 @@
     .spinner { width: 22px; height: 22px; margin: 0 auto 13px; border: 2px solid #e1e6e2; border-top-color: var(--red); border-radius: 50%; animation: spin .8s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
     .footer-note { margin: 17px 2px 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+    dialog { width: min(680px, calc(100% - 28px)); max-height: calc(100vh - 28px); border: 1px solid var(--line); border-radius: 7px; padding: 0; color: var(--ink); box-shadow: 0 20px 60px rgb(24 35 34 / 25%); }
+    dialog::backdrop { background: rgb(24 35 34 / 55%); }
+    .dialog-head { display: flex; align-items: start; justify-content: space-between; gap: 16px; padding: 18px 20px; border-bottom: 1px solid var(--line); }
+    .dialog-head h2 { margin: 0; font-size: 18px; }
+    .dialog-head p { margin: 6px 0 0; color: var(--muted); font-size: 12px; }
+    .dialog-body { max-height: 55vh; overflow: auto; padding: 16px 20px; }
+    .dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 14px 20px; border-top: 1px solid var(--line); }
+    .dialog-actions .button { width: auto; }
+    .choice-warning { margin: 0 0 14px; padding: 10px 12px; border: 1px solid #e4b09a; border-radius: 4px; background: #fff5ed; color: #8a3d18; font-size: 13px; }
+    .editor-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) 34px 34px; align-items: center; gap: 6px; margin-bottom: 8px; }
+    .editor-row input { width: 100%; height: 38px; border: 1px solid #cbd4cf; border-radius: 4px; padding: 0 9px; }
+    .editor-row .editor-number { display: grid; width: 28px; height: 28px; place-items: center; border-radius: 50%; background: #edf1ee; font-size: 11px; font-weight: 800; }
+    .editor-row button { width: 34px; height: 34px; padding: 0; border: 1px solid var(--line); border-radius: 4px; background: #fff; }
+    .editor-row button:hover { border-color: var(--ink); }
 
     @media (max-width: 720px) {
       main { padding-top: 30px; }
@@ -215,6 +234,7 @@
           <label for="route-select">Linienvariante</label>
           <select id="route-select" disabled><option value="">Bitte zuerst eine Linie wählen</option></select>
         </div>
+        <p class="request-status" id="request-status" aria-live="polite">Stationsabfragen: 0/40 pro Minute</p>
         <div class="line-indicator" aria-live="polite">
           <span class="line-disc" id="line-disc">--</span>
           <div class="route-meta"><strong id="route-title">Strecke wird geladen</strong><span id="route-subtitle">VBB transport.rest</span></div>
@@ -222,6 +242,7 @@
         <button class="button button-primary" id="check-button" type="button" disabled>Reihenfolge prüfen</button>
         <button class="button button-secondary" id="shuffle-button" type="button" disabled>Neu mischen</button>
         <button class="button button-secondary" id="save-line-button" type="button" hidden>Linie im Projekt speichern</button>
+        <button class="button button-secondary" id="export-lines-button" type="button">projectlines.json exportieren</button>
         <button class="small-action" id="retry-button" type="button" hidden>Erneut laden</button>
       </aside>
 
@@ -243,6 +264,30 @@
     <p class="footer-note">Aktuelle Strecken stammen von <a href="https://v6.vbb.transport.rest/" target="_blank" rel="noreferrer">v6.vbb.transport.rest</a>. Projektlinien werden menschenlesbar in <a href="./projectlines.json">projectlines.json</a> verwaltet. Der Speichern-Button öffnet, falls unterstützt, einen Dateidialog; andernfalls wird die aktualisierte JSON-Datei heruntergeladen.</p>
   </main>
 
+  <dialog id="line-choice-dialog">
+    <div class="dialog-head">
+      <div><h2 id="line-choice-title">Linie vorbereiten</h2><p id="line-choice-subtitle"></p></div>
+    </div>
+    <div class="dialog-body"><p id="line-choice-warning" class="choice-warning" hidden></p></div>
+    <div class="dialog-actions">
+      <button class="button" type="button" data-choice="cancel">Abbrechen</button>
+      <button class="button" type="button" data-choice="view">Linie sehen</button>
+      <button class="button" type="button" data-choice="edit">Editieren</button>
+      <button class="button button-primary" type="button" data-choice="mix" autofocus>Starte Quiz</button>
+    </div>
+  </dialog>
+
+  <dialog id="station-editor-dialog">
+    <div class="dialog-head">
+      <div><h2>Linie bearbeiten</h2><p>Stationen umbennen, entfernen oder neue Stationen einfügen.</p></div>
+    </div>
+    <div class="dialog-body" id="station-editor-body"></div>
+    <div class="dialog-actions">
+      <button class="button" type="button" id="editor-cancel-button">Abbrechen</button>
+      <button class="button button-primary" type="button" id="editor-save-button">Änderungen übernehmen</button>
+    </div>
+  </dialog>
+
   <script>
     (() => {
       const API_BASE = "https://v6.vbb.transport.rest";
@@ -262,7 +307,15 @@
       const shuffleButton = document.querySelector("#shuffle-button");
       const retryButton = document.querySelector("#retry-button");
       const saveLineButton = document.querySelector("#save-line-button");
+      const exportLinesButton = document.querySelector("#export-lines-button");
+      const lineChoiceDialog = document.querySelector("#line-choice-dialog");
+      const stationEditorDialog = document.querySelector("#station-editor-dialog");
+      const stationEditorBody = document.querySelector("#station-editor-body");
       const stationCache = new Map();
+      const stationRequestQueue = [];
+      const stationRequestTimes = [];
+      let stationRequestsActive = 0;
+      let nextStationId = -1;
       let stationOrder = [];
       let answerOrder = [];
       let checked = false;
@@ -273,6 +326,7 @@
       let lineRequestId = 0;
       let routeRequestId = 0;
       let nextGroupId = 1;
+      let stationEditorSnapshot = [];
 
       function escapeHtml(value) {
         return String(value).replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" })[character]);
@@ -322,10 +376,61 @@
         routes = [];
       }
 
+      function runStationRequest(request) {
+        return new Promise((resolve, reject) => {
+          stationRequestQueue.push({ request, resolve, reject });
+          updateRequestStatus();
+          processStationQueue();
+        });
+      }
+
+      function updateRequestStatus() {
+        const status = document.querySelector("#request-status");
+        if (!status) return;
+        const now = Date.now();
+        while (stationRequestTimes.length && stationRequestTimes[0] <= now - 60_000) stationRequestTimes.shift();
+        const waiting = stationRequestQueue.length;
+        const availableIn = stationRequestTimes.length >= 40
+          ? Math.max(1, Math.ceil((stationRequestTimes[0] + 60_000 - now) / 1000))
+          : 0;
+        status.classList.toggle("is-waiting", waiting > 0 || stationRequestsActive >= 4);
+        if (waiting > 0) {
+          status.textContent = stationRequestTimes.length >= 40
+            ? `Stationsabfragen: ${stationRequestTimes.length}/40 · Wartend: ${waiting} · nächste in ${availableIn}s`
+            : `Stationsabfragen: ${stationRequestTimes.length}/40 · Wartend: ${waiting} · nächste freie Stelle bei Abschluss einer laufenden Anfrage`;
+        } else if (stationRequestTimes.length >= 40) {
+          status.textContent = `Stationsabfragen: ${stationRequestTimes.length}/40 · zurückgesetzt in ${availableIn}s`;
+        } else {
+          status.textContent = `Stationsabfragen: ${stationRequestTimes.length}/40 pro Minute · nächste Abfrage frei`;
+        }
+      }
+
+      setInterval(updateRequestStatus, 1000);
+
+      function processStationQueue() {
+        const now = Date.now();
+        while (stationRequestTimes.length && stationRequestTimes[0] <= now - 60_000) stationRequestTimes.shift();
+        updateRequestStatus();
+        if (stationRequestsActive >= 4 || stationRequestTimes.length >= 40) {
+          setTimeout(processStationQueue, 250);
+          return;
+        }
+        const job = stationRequestQueue.shift();
+        if (!job) return;
+        stationRequestsActive++;
+        stationRequestTimes.push(now);
+        updateRequestStatus();
+        Promise.resolve(job.request()).then(job.resolve, job.reject).finally(() => {
+          stationRequestsActive--;
+          updateRequestStatus();
+          processStationQueue();
+        });
+      }
+
       async function getStation(stopId) {
         const stationId = String(stopId).split("::")[0].split(":").at(-1);
         if (!stationCache.has(stationId)) {
-          const request = fetchJson(`${API_BASE}/stops/${encodeURIComponent(stationId)}?language=de`)
+          const request = runStationRequest(() => fetchJson(`${API_BASE}/stops/${encodeURIComponent(stationId)}?language=de`))
             .then(station => {
               if (!station?.name) throw new Error(`Kein Stationsname für ${stationId} erhalten.`);
               return station;
@@ -400,8 +505,8 @@
           resetRouteView(`Für ${line.name} sind keine Strecken gespeichert.`);
           return;
         }
-        routeSelect.value = "0";
-        chooseRoute();
+        routeSelect.value = "";
+        resetRouteView(`Bitte eine Streckenvariante für ${line.name} auswählen`);
       }
 
       function handleSourceChange() {
@@ -464,63 +569,62 @@
           }
           routes = [...uniqueRoutes.values()];
           if (!routes.length) throw new Error(`Für Linie ${lineSelect.value} wurden keine Varianten gefunden.`);
-          const routeErrors = [];
-          routes = (await Promise.all(routes.map(async route => {
-            try {
-              const [start, end] = await Promise.all([getStation(route.stops[0]), getStation(route.stops[route.stops.length - 1])]);
-              route.from = displayStationName(start.name);
-              route.to = displayStationName(end.name);
-              return route;
-            } catch (error) {
-              routeErrors.push(error);
-              return null;
-            }
-          }))).filter(Boolean);
-          if (!routes.length) throw routeErrors[0] || new Error(`Für Linie ${lineSelect.value} wurden keine erreichbaren Varianten gefunden.`);
+          if (!routes.length) throw new Error(`Für Linie ${lineSelect.value} wurden keine Varianten gefunden.`);
           if (requestId !== lineRequestId) return;
-          routes.sort((a, b) => a.from.localeCompare(b.from, "de") || a.to.localeCompare(b.to, "de"));
-          const endpointCounts = new Map();
-          routes.forEach(route => {
-            const key = `${route.from}|${route.to}`;
-            endpointCounts.set(key, (endpointCounts.get(key) || 0) + 1);
-          });
-          const endpointIndexes = new Map();
-          routeSelect.innerHTML = routes.map((route, index) => {
-            const key = `${route.from}|${route.to}`;
-            const occurrence = (endpointIndexes.get(key) || 0) + 1;
-            endpointIndexes.set(key, occurrence);
-            const suffix = endpointCounts.get(key) > 1 ? ` (Variante ${occurrence})` : "";
-            return `<option value="${index}">${escapeHtml(route.from)} → ${escapeHtml(route.to)}${suffix}</option>`;
-          }).join("");
+          routeSelect.innerHTML = '<option value="">Bitte eine Linienvariante auswählen</option>' + routes.map((route, index) =>
+            `<option value="${index}">Linienvariante ${index + 1} · ${route.stops.length} Stationen</option>`
+          ).join("");
+          routeSelect.value = "";
           routeSelect.disabled = false;
-          await chooseRoute();
-          if (routeErrors.length) {
-            result.textContent = `${routeErrors.length} nicht erreichbare Varianten wurden ausgeblendet. ${routeErrors[0].message}`;
-            result.className = "result error";
-          }
+          resetRouteView(`Bitte eine Linienvariante für Linie ${lineSelect.value} auswählen`);
         } catch (error) {
           if (requestId === lineRequestId) showLoadError(error);
         }
       }
 
-      async function chooseRoute() {
+      async function chooseRoute(showChoice = false) {
         const requestId = ++routeRequestId;
         const route = routes[Number(routeSelect.value)];
         if (!route) return;
         resetRouteView(`${activeLineName}: Haltestellen werden geladen`);
         try {
-          const stations = Array.isArray(route.stations)
-            ? route.stations.map((name, index) => ({ id: index, name }))
-            : await Promise.all(route.stops.map(async stopId => {
-                const station = await getStation(stopId);
-                return { id: stopId, name: displayStationName(station.name) };
-              }));
+          let stations;
+          if (Array.isArray(route.stations)) {
+            stations = route.stations.map((name, index) => ({ id: index, name, unavailable: false, sourceId: null }));
+          } else {
+            const stationResults = await Promise.allSettled(route.stops.map(stopId => getStation(stopId)));
+            stations = stationResults.map((stationResult, index) => {
+              const stopId = route.stops[index];
+              const stationId = String(stopId).split("::")[0].split(":").at(-1);
+              if (stationResult.status === "fulfilled") {
+                return { id: index, name: displayStationName(stationResult.value.name), unavailable: false, sourceId: stationId };
+              }
+              return { id: index, name: `Unbekannte Station · ID ${stationId}`, unavailable: true, sourceId: stationId };
+            });
+          }
           if (requestId !== routeRequestId) return;
           answerOrder = stations.map((station, index) => ({ ...station, id: index }));
-          stationOrder = [...answerOrder];
-          stationOrder.forEach(station => { station.groupId = null; });
+          stationOrder = answerOrder.map(station => ({ ...station, groupId: null }));
           checked = false;
-          renderStations();
+          const unavailableCount = stations.filter(station => station.unavailable).length;
+          if (showChoice) {
+            const choice = await promptLineChoice(unavailableCount);
+            if (choice === "edit") {
+              openStationEditor();
+              return;
+            }
+            if (choice === "mix") {
+              shuffleStations();
+            } else if (choice === "view") {
+              checked = false;
+              renderStations();
+            } else {
+              resetRouteView("Linienvariante nicht gestartet");
+              return;
+            }
+          } else {
+            renderStations();
+          }
           loading.hidden = true;
           list.hidden = false;
           checkButton.disabled = false;
@@ -536,16 +640,125 @@
         }
       }
 
+      function promptLineChoice(unavailableCount) {
+        document.querySelector("#line-choice-title").textContent = `Linie ${activeLineName} vorbereiten`;
+        document.querySelector("#line-choice-subtitle").textContent = "Wie möchtest du mit dieser Streckenvariante fortfahren?";
+        const warning = document.querySelector("#line-choice-warning");
+        warning.hidden = unavailableCount === 0;
+        warning.textContent = unavailableCount
+          ? `${unavailableCount} ${unavailableCount === 1 ? "Station konnte" : "Stationen konnten"} nicht aufgelöst werden. Du kannst Platzhalter jetzt entfernen, umbenennen oder weitere Stationen einfügen.`
+          : "";
+        lineChoiceDialog.showModal();
+        return new Promise(resolve => {
+          const buttons = lineChoiceDialog.querySelectorAll("[data-choice]");
+          const finish = event => {
+            buttons.forEach(button => button.removeEventListener("click", finish));
+            lineChoiceDialog.close();
+            resolve(event.currentTarget.dataset.choice);
+          };
+          buttons.forEach(button => button.addEventListener("click", finish));
+        });
+      }
+
+      function renderStationEditor() {
+        stationEditorBody.innerHTML = stationOrder.map((station, index) => `
+          <div class="editor-row" data-editor-index="${index}">
+            <span class="editor-number">${index + 1}</span>
+            <input type="text" value="${escapeHtml(station.name)}" aria-label="Name der Station ${index + 1}" ${station.unavailable ? 'placeholder="Unbekannte Station"' : ""}>
+            <button type="button" data-editor-remove="${index}" title="Station entfernen" aria-label="Station ${index + 1} entfernen">×</button>
+            <button type="button" data-editor-insert="${index}" title="Nach dieser Station hinzufügen" aria-label="Nach Station ${index + 1} hinzufügen">+</button>
+          </div>`).join("");
+      }
+
+      function openStationEditor() {
+        stationEditorSnapshot = stationOrder.map(station => ({ ...station }));
+        renderStationEditor();
+        stationEditorDialog.showModal();
+      }
+
+      async function returnToLineChoice() {
+        stationEditorDialog.close();
+        const unavailableCount = stationOrder.filter(station => station.unavailable).length;
+        const choice = await promptLineChoice(unavailableCount);
+        if (choice === "edit") {
+          openStationEditor();
+          return;
+        }
+        if (choice === "mix") {
+          shuffleStations();
+        } else if (choice === "view") {
+          checked = false;
+          renderStations();
+        } else {
+          resetRouteView("Linienvariante nicht gestartet");
+          return;
+        }
+        loading.hidden = true;
+        list.hidden = false;
+        checkButton.disabled = false;
+        shuffleButton.disabled = false;
+      }
+
+      function syncEditedRouteToProject() {
+        let line = projectLines.find(entry => entry.name === activeLineName);
+        if (!line) {
+          line = { name: activeLineName, routes: [] };
+          projectLines.push(line);
+        }
+        const route = routes[Number(routeSelect.value)];
+        if (!route) return;
+        const savedRoute = {
+          from: answerOrder[0]?.name || route.from,
+          to: answerOrder[answerOrder.length - 1]?.name || route.to,
+          stations: answerOrder.map(station => station.name)
+        };
+        const routeIndex = Number(routeSelect.value);
+        if (sourceSelect.value.startsWith("saved:")) {
+          line.routes[routeIndex] = savedRoute;
+        } else {
+          const existingIndex = line.routes.findIndex(entry =>
+            JSON.stringify([entry.from, entry.to, entry.stations]) === JSON.stringify([savedRoute.from, savedRoute.to, savedRoute.stations])
+          );
+          if (existingIndex >= 0) line.routes[existingIndex] = savedRoute;
+          else line.routes.push(savedRoute);
+        }
+        updateSourceOptions();
+      }
+
+      async function exportProjectLines() {
+        const content = `${JSON.stringify({ lines: projectLines }, null, 2)}\n`;
+        if (typeof window.showSaveFilePicker === "function") {
+          const fileHandle = await window.showSaveFilePicker({
+            suggestedName: "projectlines.json",
+            types: [{ description: "JSON-Datei", accept: { "application/json": [".json"] } }]
+          });
+          const writable = await fileHandle.createWritable();
+          await writable.write(content);
+          await writable.close();
+        } else {
+          const file = new Blob([content], { type: "application/json" });
+          const url = URL.createObjectURL(file);
+          const download = document.createElement("a");
+          download.href = url;
+          download.download = "projectlines.json";
+          document.body.append(download);
+          download.click();
+          download.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+      }
+
       function renderStations() {
         list.innerHTML = stationOrder.map((station, index) => {
           const state = checked ? (station.id === answerOrder[index]?.id ? "is-correct" : "is-wrong") : "";
           const previousGrouped = index > 0 && station.groupId !== null && station.groupId === stationOrder[index - 1].groupId;
           const nextGrouped = index < stationOrder.length - 1 && station.groupId !== null && station.groupId === stationOrder[index + 1].groupId;
+          const unavailableClass = station.unavailable ? " is-unavailable" : "";
           const groupClasses = station.groupId === null ? "" : ` is-grouped${previousGrouped ? "" : " is-group-start"}${nextGrouped ? "" : " is-group-end"}`;
-          return `<li class="station ${state}${groupClasses}" data-index="${index}">
+          return `<li class="station ${state}${groupClasses}${unavailableClass}" data-index="${index}">
             <button class="drag-handle" type="button" aria-label="${escapeHtml(station.name)} gedrückt halten und ziehen" title="Gedrückt halten und ziehen">⠿</button>
             <span class="station-number" aria-hidden="true">${index + 1}</span>
-            <span class="station-name">${escapeHtml(station.name)}</span>
+            <span class="station-name">${escapeHtml(station.name)}${station.unavailable ? '<span class="station-warning">Unbekannte Station · Platzhalter mit ID</span>' : ""}</span>
             <button class="move-button" type="button" data-move="-1" aria-label="${escapeHtml(station.name)} nach oben verschieben" title="Nach oben" ${index === 0 ? "disabled" : ""}>↑</button>
             <button class="move-button" type="button" data-move="1" aria-label="${escapeHtml(station.name)} nach unten verschieben" title="Nach unten" ${index === stationOrder.length - 1 ? "disabled" : ""}>↓</button>
             <button class="move-button" type="button" data-jump="-1" aria-label="${escapeHtml(station.name)} bis an die nächste Gruppe nach oben verschieben" title="Bis an die nächste Gruppe nach oben" ${!hasGroupInDirection(index, -1) ? "disabled" : ""}>⇑</button>
@@ -866,7 +1079,7 @@
 
       transportSelect.addEventListener("change", loadLineNames);
       lineSelect.addEventListener("change", loadNamedLine);
-      routeSelect.addEventListener("change", chooseRoute);
+      routeSelect.addEventListener("change", () => chooseRoute(true));
       sourceSelect.addEventListener("change", handleSourceChange);
       checkButton.addEventListener("click", checkAnswer);
       shuffleButton.addEventListener("click", shuffleStations);
@@ -881,6 +1094,67 @@
         } finally {
           saveLineButton.disabled = false;
         }
+      });
+      exportLinesButton.addEventListener("click", async () => {
+        exportLinesButton.disabled = true;
+        try {
+          await exportProjectLines();
+          result.textContent = "projectlines.json wurde exportiert und enthält den aktuellen Stand der Projektlinien.";
+          result.className = "result success";
+        } catch (error) {
+          if (error.name !== "AbortError") {
+            result.textContent = `Export fehlgeschlagen: ${error.message}`;
+            result.className = "result error";
+          }
+        } finally {
+          exportLinesButton.disabled = false;
+        }
+      });
+      stationEditorBody.addEventListener("click", event => {
+        const removeButton = event.target.closest("[data-editor-remove]");
+        const insertButton = event.target.closest("[data-editor-insert]");
+        if (!removeButton && !insertButton) return;
+        stationEditorBody.querySelectorAll(".editor-row").forEach((row, index) => {
+          const input = row.querySelector("input");
+          if (input) stationOrder[index].name = input.value;
+        });
+        if (removeButton) {
+          const index = Number(removeButton.dataset.editorRemove);
+          stationOrder.splice(index, 1);
+        }
+        if (insertButton) {
+          const index = Number(insertButton.dataset.editorInsert);
+          stationOrder.splice(index + 1, 0, {
+            id: nextStationId--,
+            name: "Neue Station",
+            unavailable: false,
+            sourceId: null,
+            groupId: null
+          });
+        }
+        renderStationEditor();
+      });
+      document.querySelector("#editor-cancel-button").addEventListener("click", () => {
+        stationOrder = stationEditorSnapshot.map(station => ({ ...station, groupId: null }));
+        answerOrder = stationOrder.map(station => ({ ...station }));
+        returnToLineChoice();
+      });
+      document.querySelector("#editor-save-button").addEventListener("click", () => {
+        const rows = [...stationEditorBody.querySelectorAll(".editor-row")];
+        stationOrder = rows.map((row, index) => ({
+          id: index,
+          name: row.querySelector("input").value.trim() || `Station ${index + 1}`,
+          unavailable: false,
+          sourceId: stationOrder[index]?.sourceId || null,
+          groupId: null
+        }));
+        answerOrder = stationOrder.map(station => ({ ...station }));
+        stationEditorDialog.close();
+        syncEditedRouteToProject();
+        checked = false;
+        result.textContent = "Die Linie wurde bearbeitet. Die Änderungen sind im Projekt-Export enthalten.";
+        result.className = "result success";
+        returnToLineChoice();
       });
       retryButton.addEventListener("click", loadLineNames);
       list.addEventListener("click", handleListClick);

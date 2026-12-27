@@ -45,7 +45,134 @@
           ]
         }
       ]
-    }
+    },
+{
+"name": "M4",
+"routes": [
+{
+"from": "Falkenberg",
+"to": "S Hackescher Markt",
+"stations": [
+"Falkenberg",
+"Welsestr.",
+"Prendener Str.",
+"S Hohenschönhausen",
+"Prerower Platz",
+"Hansastr./Malchower Weg",
+"Feldtmannstr.",
+"Stadion Buschallee/Hansastr.",
+"Giersstr.",
+"Sulzfelder Str.",
+"Buschallee",
+"Weißer See",
+"Albertinenstr.",
+"Antonplatz",
+"Greifswalder Str./Ostseestr.",
+"Thomas-Mann-Str.",
+"S Greifswalder Str.",
+"Greifswalder Str./Danziger Str.",
+"Hufelandstr.",
+"Am Friedrichshain",
+"Mollstr./Otto-Braun-Str.",
+"U Alexanderplatz",
+"S+U Alexanderplatz/Gontardstr.",
+"Spandauer Str./Marienkirche",
+"S Hackescher Markt"
+]
+},
+{
+"from": "S Hackescher Markt",
+"to": "Falkenberg",
+"stations": [
+"S Hackescher Markt",
+"Spandauer Str./Marienkirche",
+"S+U Alexanderplatz/Gontardstr.",
+"U Alexanderplatz",
+"Mollstr./Otto-Braun-Str.",
+"Am Friedrichshain",
+"Hufelandstr.",
+"Greifswalder Str./Danziger Str.",
+"S Greifswalder Str.",
+"Thomas-Mann-Str.",
+"Greifswalder Str./Ostseestr.",
+"Antonplatz",
+"Albertinenstr.",
+"Weißer See",
+"Buschallee",
+"Sulzfelder Str.",
+"Hansastr./Buschallee",
+"Stadion Buschallee/Hansastr.",
+"Feldtmannstr.",
+"Hansastr./Malchower Weg",
+"Prerower Platz",
+"S Hohenschönhausen",
+"Prendener Str.",
+"Welsestr.",
+"Falkenberg"
+]
+},
+{
+"from": "Zingster Str.",
+"to": "S Hackescher Markt",
+"stations": [
+"Zingster Str.",
+"Zingster Str./Ribnitzer Str.",
+"Ahrenshooper Str.",
+"Prerower Platz",
+"Hansastr./Malchower Weg",
+"Feldtmannstr.",
+"Stadion Buschallee/Hansastr.",
+"Giersstr.",
+"Sulzfelder Str.",
+"Buschallee",
+"Weißer See",
+"Albertinenstr.",
+"Antonplatz",
+"Greifswalder Str./Ostseestr.",
+"Thomas-Mann-Str.",
+"S Greifswalder Str.",
+"Greifswalder Str./Danziger Str.",
+"Hufelandstr.",
+"Am Friedrichshain",
+"Mollstr./Otto-Braun-Str.",
+"U Alexanderplatz",
+"S+U Alexanderplatz/Gontardstr.",
+"Spandauer Str./Marienkirche",
+"S Hackescher Markt"
+]
+},
+{
+"from": "S Hackescher Markt",
+"to": "Zingster Str.",
+"stations": [
+"S Hackescher Markt",
+"Spandauer Str./Marienkirche",
+"S+U Alexanderplatz/Gontardstr.",
+"U Alexanderplatz",
+"Mollstr./Otto-Braun-Str.",
+"Am Friedrichshain",
+"Hufelandstr.",
+"Greifswalder Str./Danziger Str.",
+"S Greifswalder Str.",
+"Thomas-Mann-Str.",
+"Greifswalder Str./Ostseestr.",
+"Antonplatz",
+"Albertinenstr.",
+"Weißer See",
+"Buschallee",
+"Sulzfelder Str.",
+"Hansastr./Buschallee",
+"Stadion Buschallee/Hansastr.",
+"Feldtmannstr.",
+"Hansastr./Malchower Weg",
+"Prerower Platz",
+"Ahrenshooper Str.",
+"Zingster Str./Ribnitzer Str.",
+"Zingster Str."
+]
+}
+]
+}
   ]
 }
 

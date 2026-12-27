@@ -2,5 +2,15 @@ python -m http.server 8000
 
 
 
+Wie funktioniert die Abfragen-Minuten-Begrenzung?
+Kannst du dem Nutzer unauffällig anzeigen, wieviele Abfragen in den letzten Sekunden liefen und wann das zurückgesetzt wird.
+Kann der Nutzer sehen, wenn du die nächste Abfrage zulässt?
+
+Beim Auswählen einer Linie soll noch keine Linienvariante ausgewählt sein, sodass auch noch keine Stationen angezeigt/abgefragt werden. Die Linienvariante soll explizit ausgewählt werden (auch wenn es nur eine Linienvariante gibt)
+
+"Linie ... vorbereiten" braucht auch einen [Abbrechen]-Button
+
+
+
 
 
