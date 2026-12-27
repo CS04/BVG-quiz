@@ -569,14 +569,40 @@
           }
           routes = [...uniqueRoutes.values()];
           if (!routes.length) throw new Error(`Für Linie ${lineSelect.value} wurden keine Varianten gefunden.`);
-          if (!routes.length) throw new Error(`Für Linie ${lineSelect.value} wurden keine Varianten gefunden.`);
+          const routeErrors = [];
+          routes = (await Promise.all(routes.map(async route => {
+            try {
+              const [start, end] = await Promise.all([getStation(route.stops[0]), getStation(route.stops[route.stops.length - 1])]);
+              route.from = displayStationName(start.name);
+              route.to = displayStationName(end.name);
+              return route;
+            } catch (error) {
+              routeErrors.push(error);
+              return null;
+            }
+          }))).filter(Boolean);
+          if (!routes.length) throw routeErrors[0] || new Error(`Für Linie ${lineSelect.value} wurden keine erreichbaren Varianten gefunden.`);
           if (requestId !== lineRequestId) return;
-          routeSelect.innerHTML = '<option value="">Bitte eine Linienvariante auswählen</option>' + routes.map((route, index) =>
-            `<option value="${index}">Linienvariante ${index + 1} · ${route.stops.length} Stationen</option>`
-          ).join("");
-          routeSelect.value = "";
+          routes.sort((a, b) => a.from.localeCompare(b.from, "de") || a.to.localeCompare(b.to, "de"));
+          const endpointCounts = new Map();
+          routes.forEach(route => {
+            const key = `${route.from}|${route.to}`;
+            endpointCounts.set(key, (endpointCounts.get(key) || 0) + 1);
+          });
+          const endpointIndexes = new Map();
+          routeSelect.innerHTML = routes.map((route, index) => {
+            const key = `${route.from}|${route.to}`;
+            const occurrence = (endpointIndexes.get(key) || 0) + 1;
+            endpointIndexes.set(key, occurrence);
+            const suffix = endpointCounts.get(key) > 1 ? ` (Variante ${occurrence})` : "";
+            return `<option value="${index}">${escapeHtml(route.from)} → ${escapeHtml(route.to)}${suffix}</option>`;
+          }).join("");
           routeSelect.disabled = false;
-          resetRouteView(`Bitte eine Linienvariante für Linie ${lineSelect.value} auswählen`);
+          await chooseRoute();
+          if (routeErrors.length) {
+            result.textContent = `${routeErrors.length} nicht erreichbare Varianten wurden ausgeblendet. ${routeErrors[0].message}`;
+            result.className = "result error";
+          }
         } catch (error) {
           if (requestId === lineRequestId) showLoadError(error);
         }
